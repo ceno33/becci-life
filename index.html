@@ -64,13 +64,29 @@
     50%      { box-shadow: 0 0 0 18px rgba(255,200,90,0), 0 0 70px var(--glow); }
   }
   @media (prefers-reduced-motion: reduce) { .play { animation: none; } }
+
+  /* Countdown mode (until the film is ready): same badge look, numbers instead of the Play arrow. */
+  .count {
+    position: relative; z-index: 2; width: 172px; height: 172px; border-radius: 50%;
+    background: rgba(120, 10, 20, .82); border: 3px solid var(--gold);
+    box-shadow: 0 0 0 0 var(--glow), 0 0 40px var(--glow);
+    display: none; place-items: center;
+    color: var(--gold); font-size: 46px; font-weight: 700; letter-spacing: .02em;
+    font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px rgba(0,0,0,.45);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) { .count { animation: none; } }
+  body.waiting .count { display: grid; }
+  body.waiting .play { display: none; }
+  body.waiting #cover { cursor: default; }
 </style>
 </head>
-<body>
+<body class="waiting">
 <div id="stage">
-  <video id="film" src="nikolaus.mp4" poster="poster.jpg" playsinline preload="auto"></video>
+  <video id="film" poster="poster.jpg" playsinline preload="auto"></video>
   <canvas id="snow" aria-hidden="true"></canvas>
   <button id="cover" type="button" aria-label="Video abspielen">
+    <span class="count" id="count" role="timer" aria-live="off">24:00</span>
     <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg></span>
     <span class="hint" id="hint">🔊 Ton an</span>
   </button>
@@ -93,7 +109,48 @@
     } catch (e) { /* fullscreen is a bonus; the film still plays full-window */ }
   }
 
+  /* ---------- Waiting mode: countdown until the film is published ----------
+     status.json (fetched fresh, never cached) says which film is live:
+     {"video": null, "countFrom": "...", "countTo": "..."}  -> countdown, no play
+     {"video": "nikolaus-v1.mp4"}                          -> Play button with that film
+     The page checks every 20 s, so it switches to Play by itself once the film is up. */
+  const countEl = document.getElementById('count');
+  let countFrom = Date.parse('2026-12-06T14:00:00+01:00');
+  let countTo   = Date.parse('2026-12-06T14:24:00+01:00');
+  let ready = false;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function tick() {
+    if (ready) return;
+    const now = Date.now();
+    const left = now < countFrom ? countTo - countFrom : Math.max(0, countTo - now);
+    const s = Math.ceil(left / 1000);
+    countEl.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+  }
+  function goReady(src) {
+    if (ready) return;
+    ready = true;
+    film.src = src;
+    film.load();
+    document.body.classList.remove('waiting');
+  }
+  async function checkStatus() {
+    try {
+      const r = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const st = await r.json();
+      if (st.countFrom) countFrom = Date.parse(st.countFrom);
+      if (st.countTo) countTo = Date.parse(st.countTo);
+      if (st.video) goReady(st.video);
+    } catch (e) { /* offline for a moment: keep counting, try again */ }
+  }
+  tick();
+  setInterval(tick, 250);
+  checkStatus();
+  setInterval(() => { if (!ready) checkStatus(); }, 20000);
+
   function start() {
+    if (!ready) return; // countdown: nothing to play yet
     film.muted = false;
     const p = film.play();
     goFullscreen();
