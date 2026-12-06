@@ -31,6 +31,14 @@
   }
   #cover.hidden { opacity: 0; pointer-events: none; }
 
+  /* Snow: felt-wool flakes over the poster, under the Play button. Never catches taps. */
+  #snow {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; opacity: 0;
+    transition: opacity 1.4s cubic-bezier(.23, 1, .32, 1);
+  }
+  #snow.on { opacity: 1; }
+
   .play {
     position: relative; width: 120px; height: 120px; border-radius: 50%;
     background: rgba(120, 10, 20, .82);
@@ -44,7 +52,10 @@
     position: relative; font-size: 17px; letter-spacing: .04em;
     color: #fff3d6; text-shadow: 0 1px 6px rgba(0,0,0,.8);
   }
+  .play { transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
   #cover:active .play { transform: scale(.94); }
+  #cover:focus-visible { outline: none; }
+  #cover:focus-visible .play { outline: 3px solid #fff3d6; outline-offset: 6px; }
 
   @keyframes pulse {
     0%, 100% { box-shadow: 0 0 0 0 var(--glow), 0 0 40px var(--glow); }
@@ -57,6 +68,7 @@
 <div id="stage">
   <video id="film" src="nikolaus.mp4" poster="poster.jpg" playsinline preload="auto"></video>
   <button id="cover" type="button" aria-label="Video abspielen">
+    <canvas id="snow" aria-hidden="true"></canvas>
     <span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg></span>
     <span class="hint" id="hint">🔊 Ton an</span>
   </button>
@@ -97,6 +109,168 @@
     cover.classList.remove('hidden');
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   });
+
+  /* ---------- Snow: soft wool-felt flakes + a few gold sparkles ----------
+     One canvas, pre-rendered sprites, capped count, DPR <= 2.
+     Runs only while the cover is visible and the tab is shown. */
+  (function () {
+    const cv = document.getElementById('snow');
+    const ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return;
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let seed = 61206;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const R = 24; // sprite base radius in px
+
+    // A felted snowball: soft warm-white core plus short stray fibres, so the edge is fuzzy, not round.
+    function feltSprite(soft) {
+      const s = document.createElement('canvas');
+      const size = R * 3; s.width = s.height = size;
+      const g = s.getContext('2d'), c = size / 2;
+      if (soft) {
+        const core = g.createRadialGradient(c, c, 0, c, c, R);
+        core.addColorStop(0, 'rgba(255,252,244,1)');
+        core.addColorStop(.25, 'rgba(255,248,236,.55)');
+        core.addColorStop(1, 'rgba(255,244,228,0)');
+        g.fillStyle = core; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
+      } else {
+        // Volume: lit from the warm lamp (top left), cream shade underneath, fuzzy rim.
+        const body = g.createRadialGradient(c - R * .3, c - R * .35, R * .05, c, c, R * .95);
+        body.addColorStop(0, 'rgba(255,253,247,1)');
+        body.addColorStop(.55, 'rgba(250,240,224,.96)');
+        body.addColorStop(.82, 'rgba(236,222,202,.7)');
+        body.addColorStop(1, 'rgba(236,222,202,0)');
+        g.fillStyle = body; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
+        g.lineCap = 'round';
+        for (let i = 0; i < 140; i++) {
+          const a = rnd() * 6.283, r0 = R * (.5 + rnd() * .3), len = R * (.12 + rnd() * .3);
+          const bend = (rnd() - .5) * 1.4;
+          const x0 = c + Math.cos(a) * r0, y0 = c + Math.sin(a) * r0;
+          const x1 = c + Math.cos(a + bend * .3) * (r0 + len), y1 = c + Math.sin(a + bend * .3) * (r0 + len);
+          g.strokeStyle = 'rgba(255,248,236,' + (.12 + rnd() * .22) + ')';
+          g.lineWidth = .7 + rnd() * .9;
+          g.beginPath(); g.moveTo(x0, y0);
+          g.quadraticCurveTo(c + Math.cos(a + bend) * (r0 + len * .6), c + Math.sin(a + bend) * (r0 + len * .6), x1, y1);
+          g.stroke();
+        }
+      }
+      return s;
+    }
+    // A tiny four-point gold glint.
+    function sparkSprite() {
+      const s = document.createElement('canvas');
+      const size = 48; s.width = s.height = size;
+      const g = s.getContext('2d'), c = size / 2;
+      const halo = g.createRadialGradient(c, c, 0, c, c, c);
+      halo.addColorStop(0, 'rgba(255,226,150,.9)');
+      halo.addColorStop(.25, 'rgba(255,215,122,.35)');
+      halo.addColorStop(1, 'rgba(255,215,122,0)');
+      g.fillStyle = halo; g.fillRect(0, 0, size, size);
+      g.fillStyle = 'rgba(255,240,200,.95)';
+      g.beginPath();
+      g.moveTo(c, 2); g.quadraticCurveTo(c, c, size - 2, c); g.quadraticCurveTo(c, c, c, size - 2);
+      g.quadraticCurveTo(c, c, 2, c); g.quadraticCurveTo(c, c, c, 2); g.fill();
+      return s;
+    }
+    const felt = [feltSprite(false), feltSprite(false), feltSprite(false), feltSprite(false)];
+    const bokeh = feltSprite(true);
+    const spark = sparkSprite();
+
+    // Depth layers: far = small, slow, faint; near = big, soft, few.
+    const LAYERS = [
+      { share: .5,  size: [3.5, 5.5], fall: [14, 22], sway: [4, 9],   alpha: [.5, .72] },
+      { share: .36, size: [6.5, 10],  fall: [24, 34], sway: [8, 16],  alpha: [.78, .95] },
+      { share: .14, size: [11, 16],   fall: [38, 52], sway: [12, 22], alpha: [.32, .5], soft: true }
+    ];
+    const between = (r) => r[0] + rnd() * (r[1] - r[0]);
+
+    let W = 0, H = 0, dpr = 1, flakes = [], sparks = [], raf = 0, last = 0, t = 0;
+
+    function makeFlake(L, anywhere) {
+      return {
+        L, r: between(L.size), vy: between(L.fall), amp: between(L.sway),
+        f: .15 + rnd() * .3, ph: rnd() * 6.283, a: between(L.alpha),
+        x: rnd() * W, y: anywhere ? rnd() * H : -20 - rnd() * 60,
+        img: L.soft ? bokeh : felt[(rnd() * felt.length) | 0], rot: rnd() * 6.283
+      };
+    }
+    function makeSpark(anywhere) {
+      return { x: rnd() * W, y: anywhere ? rnd() * H : -10, vy: 8 + rnd() * 8, ph: rnd() * 6.283, f: .6 + rnd() * .7, r: 5 + rnd() * 4 };
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // About one flake per 9000 px², kept between 26 and 64 (phone ~36, desktop 64).
+      const n = still ? 12 : Math.max(26, Math.min(64, Math.round(W * H / 9000)));
+      flakes = [];
+      LAYERS.forEach((L) => { for (let i = 0; i < Math.round(n * L.share); i++) flakes.push(makeFlake(L, true)); });
+      flakes.sort((a, b) => a.r - b.r);
+      sparks = [];
+      for (let i = 0; i < (still ? 2 : (W > 700 ? 7 : 5)); i++) sparks.push(makeSpark(true));
+    }
+
+    // Flakes thin out around the Play button so it stays the clear focus.
+    function calm(x, y) {
+      const dx = x - W / 2, dy = y - (H / 2 + 14);
+      const d = Math.sqrt(dx * dx + dy * dy * 1.4);
+      const k = Math.min(1, Math.max(0, (d - 70) / 90));
+      return .12 + .88 * k * k * (3 - 2 * k);
+    }
+
+    function draw(dt) {
+      ctx.clearRect(0, 0, W, H);
+      for (const p of flakes) {
+        if (dt) {
+          p.y += p.vy * dt;
+          if (p.y - p.r > H) Object.assign(p, makeFlake(p.L, false));
+        }
+        const x = p.x + Math.sin(t * p.f * 6.283 + p.ph) * p.amp;
+        const d = p.r * 3;
+        ctx.globalAlpha = p.a * calm(x, p.y);
+        ctx.save(); ctx.translate(x, p.y); ctx.rotate(p.rot + t * .1);
+        ctx.drawImage(p.img, -d / 2, -d / 2, d, d);
+        ctx.restore();
+      }
+      for (const s of sparks) {
+        if (dt) {
+          s.y += s.vy * dt;
+          if (s.y > H + 10) Object.assign(s, makeSpark(false));
+        }
+        const tw = .5 + .5 * Math.sin(t * s.f * 6.283 + s.ph);
+        const x = s.x + Math.sin(t * .3 + s.ph) * 10;
+        ctx.globalAlpha = tw * tw * .9 * calm(x, s.y);
+        const d = s.r * 2 * (.7 + .3 * tw);
+        ctx.drawImage(spark, x - d / 2, s.y - d / 2, d, d);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function frame(now) {
+      const dt = last ? Math.min((now - last) / 1000, .05) : 0;
+      last = now; t += dt;
+      draw(dt);
+      raf = requestAnimationFrame(frame);
+    }
+
+    const shouldRun = () => !cover.classList.contains('hidden') && !document.hidden;
+    function sync() {
+      cv.classList.toggle('on', !cover.classList.contains('hidden'));
+      if (still) { cancelAnimationFrame(raf); raf = 0; draw(0); return; }
+      if (shouldRun() && !raf) { last = 0; raf = requestAnimationFrame(frame); }
+      else if (!shouldRun() && raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
+
+    resize(); draw(0);
+    new MutationObserver(sync).observe(cover, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', sync);
+    let rt = 0;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); draw(0); }, 150); });
+    requestAnimationFrame(sync);
+  })();
 </script>
 </body>
 </html>
