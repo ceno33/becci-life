@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#faf7ef">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<title>Für Becci · becci.life</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:DM;src:url(fonts/dm-sans-latin-wght-normal.woff2);font-weight:100 1000;font-display:swap}
+@font-face{font-family:IS;src:url(fonts/instrument-serif-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:IS;src:url(fonts/instrument-serif-latin-400-italic.woff2);font-style:italic;font-display:swap}
+
+*{box-sizing:border-box}
+body{margin:0;color:#203f33;background:#faf7ef;font:17px/1.5 DM,Arial,sans-serif}
+#door{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:32px 22px}
+#door form{width:min(100%,385px);text-align:center}
+#door h1{font:normal clamp(52px,12vw,76px)/1.1 IS,Georgia,serif;letter-spacing:-.03em;margin:22px 0 34px}
+#door em{color:#ad401d}
+#door label{display:block;text-align:left;font-size:15px;font-weight:650;margin-bottom:8px}
+#door input,#door button{font:inherit;color:inherit;min-height:54px}
+#door section{position:relative}
+#door input{width:100%;border:1px solid #879888;border-radius:9px;padding:12px 94px 12px 13px;background:#fffefa}
+#door button{cursor:pointer;border:none;background:none;font-weight:600}
+#door #reveal{position:absolute;right:4px;top:0;padding:0 10px;font-size:14px}
+#door #open{border-radius:36px;width:100%;background:#203f33;color:white;margin-top:18px}
+#door #open:hover{background:#355d47}
+#door :focus-visible{outline:3px solid #ad401d;outline-offset:3px}
+#msg{min-height:45px;font-size:15px;color:#963618}
+#lock{color:#203f33;font:600 15px DM,sans-serif;cursor:pointer;padding:9px 14px;border:1px solid #98a994;border-radius:25px}
+@media(max-width:700px){#lock{position:absolute;top:12px;right:4%;font-size:13px;padding:9px}}
+</style>
+<script defer src="unlock.js"></script>
+</head>
+<body>
+<main id="door"><form autocomplete="on" method="post">
+<svg aria-hidden="true" viewBox="0 0 42 44" width="38" height="39"><path fill="#ba4b27" d="M4 27C1 6 36 4 38 24C41 45 8 50 4 27Z"/><path fill="#214436" d="M21 13Q18 0 4 3Q9 15 21 13M21 13Q23 0 37 1Q33 12 21 13"/><path d="M11 20Q7 24 11 31" fill="none" stroke="#fff1d2" stroke-width="2.4" stroke-linecap="round"/></svg>
+<h1>Für <em>Becci</em></h1>
+<label for="pw">Dein Passwort</label>
+<section><input required type="password" id="pw" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button type="button" id="reveal">Anzeigen</button></section>
+<button id="open" type="submit">Öffnen →</button>
+<p id="msg" role="status"></p><noscript>Bitte aktiviere JavaScript zum Öffnen.</noscript>
+</form></main>
+</body></html>
+
