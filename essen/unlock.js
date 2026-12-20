@@ -9,13 +9,11 @@ reveal.onclick=()=>{
   input.type=show?'text':'password';
   reveal.textContent=show?'Verbergen':'Anzeigen';
 };
-let bytes;
 async function unlock(password){
-  if(!bytes){
-    const res=await fetch('inhalt.bin',{credentials:'omit'});
-    if(!res.ok)throw Error('load');
-    bytes=new Uint8Array(await res.arrayBuffer());
-  }
+  // A tab may outlive a password rotation. Revalidate on every attempt.
+  const res=await fetch('inhalt.bin?v='+Date.now(),{credentials:'omit',cache:'no-store'});
+  if(!res.ok)throw Error('load');
+  const bytes=new Uint8Array(await res.arrayBuffer());
   const cryptoAPI=window.crypto.subtle;
   const secret=await cryptoAPI.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
   const derive=salt=>cryptoAPI.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},secret,{name:'AES-GCM',length:256},false,['decrypt','encrypt']);
@@ -27,7 +25,6 @@ async function unlock(password){
     const app=await import(url);
     input.value='';
     await app.start(notesKey);
-    bytes=null;
   } finally {URL.revokeObjectURL(url)}
 }
 form.onsubmit=async e=>{
