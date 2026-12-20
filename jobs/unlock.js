@@ -1,6 +1,7 @@
 'use strict';
 // Same door as becci.life/essen: PBKDF2-SHA256 (600000) -> AES-256-GCM, file = salt(16) iv(12) data+tag.
 // The decrypted data is: u32 length, the start module (JavaScript), then the packed Cockpit.
+// After that the start module derives the notes key from the same password (start.js, notizSchluessel).
 const form=document.querySelector('#door form');
 const input=document.querySelector('#pw');
 const reveal=document.querySelector('#reveal');
@@ -25,7 +26,10 @@ async function unlock(password){
   try {
     const app=await import(url);
     input.value='';
-    await app.start(data.subarray(4+n));
+    // Notes: own key and token from the same password (separate salt), computed while the Cockpit loads.
+    const keys=app.notizSchluessel?app.notizSchluessel(password):null;
+    if(keys)keys.catch(()=>{});
+    await app.start(data.subarray(4+n),keys);
   } finally {URL.revokeObjectURL(url)}
 }
 form.onsubmit=async e=>{
