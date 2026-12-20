@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="strict-origin">
+<meta name="theme-color" content="#faf7ef">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' blob: data:; media-src blob:; connect-src 'self' blob:; img-src 'self' blob: data: https://tile.openstreetmap.org; frame-src blob:; base-uri 'none'; form-action 'none'">
+<title>Jobsuche · becci.life</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:DM;src:url(fonts/dm-sans-latin-wght-normal.woff2);font-weight:100 1000;font-display:swap}
+@font-face{font-family:IS;src:url(fonts/instrument-serif-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:IS;src:url(fonts/instrument-serif-latin-400-italic.woff2);font-style:italic;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#203f33;background:#faf7ef;font:17px/1.5 DM,Arial,sans-serif}
+#door{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:32px 22px}
+#door form{width:min(100%,385px);text-align:center}
+#door h1{font:normal clamp(52px,12vw,76px)/1.1 IS,Georgia,serif;letter-spacing:-.03em;margin:22px 0 6px}
+#door em{color:#ad401d}
+#door .what{margin:0 0 30px;font-size:16px;color:#4b6355}
+#door label{display:block;text-align:left;font-size:15px;font-weight:650;margin-bottom:8px}
+#door input,#door button{font:inherit;color:inherit;min-height:54px}
+#door section{position:relative}
+#door input{width:100%;border:1px solid #879888;border-radius:9px;padding:12px 94px 12px 13px;background:#fffefa}
+#door button{cursor:pointer;border:none;background:none;font-weight:600}
+#door #reveal{position:absolute;right:4px;top:0;padding:0 10px;font-size:14px}
+#door #open{border-radius:36px;width:100%;background:#203f33;color:white;margin-top:18px}
+#door #open:hover{background:#355d47}
+#door :focus-visible{outline:3px solid #ad401d;outline-offset:3px}
+#msg{min-height:45px;font-size:15px;color:#963618}
+</style>
+<script defer src="unlock.js?v=1"></script>
+</head>
+<body>
+<main id="door"><form autocomplete="on" method="post">
+<svg aria-hidden="true" viewBox="0 0 32 32" width="38" height="38"><rect width="32" height="32" rx="16" fill="#203f33"/><path d="M9 18.5c2.2 2 4.4 3 7 3s4.8-1 7-3" stroke="#faf7ef" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+<h1>Für <em>Becci</em></h1>
+<p class="what">Deine Jobsuche in Hamburg</p>
+<label for="pw">Dein Passwort</label>
+<section><input required type="password" id="pw" autocomplete="current-password" autocapitalize="off" spellcheck="false"><button type="button" id="reveal">Anzeigen</button></section>
+<button id="open" type="submit">Öffnen →</button>
+<p id="msg" role="status"></p><noscript>Bitte aktiviere JavaScript zum Öffnen.</noscript>
+</form></main>
+</body></html>
